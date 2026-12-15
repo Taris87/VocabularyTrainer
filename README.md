@@ -1,116 +1,73 @@
-#  Vocabulary Trainer
+# Vocabulary Trainer
 
-Eine moderne Web-Anwendung zum Lernen und Üben von englischn und deutschen Vokabeln.
+A web app for learning German and English vocabulary with a learn mode, flashcards and a multiple-choice quiz. No account is needed: your words and progress are saved per browser in Firebase Firestore.
 
-## 📚 Features
+**Live demo:** [taris87.github.io/VocabularyTrainer](https://taris87.github.io/VocabularyTrainer/)
 
-- **Personalisiertes Lernen**
-  - Erstelle deine eigene Vokabelliste
-  - Verfolge deinen Lernfortschritt
-  - Passe dein Lerntempo individuell an
+## Features
 
-- **Verschiedene Lernmodi**
-  - 📝 Karteikarten zum Üben
-  - ✍️ Quizze zum Testen deines Wissens
-  - 📊 Lernstatistiken und Fortschrittsverfolgung
+- **Built-in word list** with 60 German/English words in three levels (beginner, intermediate, advanced), grouped by category
+- **Personal vocabulary:** add, edit, categorize and delete your own words
+- **Learn mode:** go through the words one by one; the app remembers where you stopped
+- **Flashcards:** flip cards by level
+- **Quiz:** multiple choice with instant feedback and a result at the end
+- **Profile:** learned words, daily learning streak and longest streak
+- **No sign-in:** on the first visit each browser gets a random device id (stored in `localStorage`); personal words, learned words and progress are stored in Firestore under that id. Another browser or device starts with its own, empty data.
+- Responsive layout for desktop and mobile
 
-- **Benutzerfreundliche Oberfläche**
-  - Modernes, responsives Design
-  - Einfache Navigation
-  - Optimiert für Desktop und Mobile
+## Tech stack
 
-## 🚀 Erste Schritte
+- React 18, TypeScript, Vite
+- Tailwind CSS, Lucide icons
+- React Router, Zustand
+- Firebase Firestore
 
-1. **Installation**
-   ```bash
-   # Repository klonen
-   git clone https://github.com/Taris87/VocabularyTrainer.git
+## Getting started
 
-   # In das Projektverzeichnis wechseln
-   cd VocabularyTrainer
-
-   # Abhängigkeiten installieren
-   npm install
-   ```
-
-2. **Entwicklungsserver starten**
-   ```bash
-   npm run dev
-   ```
-
-3. **Anwendung im Browser öffnen**
-   - Öffne `http://localhost:5173/VocabularyTrainer/` in deinem Browser
-
-## 💻 Technologien
-
-- **Frontend**
-  - React.js
-  - TypeScript
-  - Tailwind CSS
-
-- **Backend & Datenbank**
-  - Firebase Firestore (ohne Anmeldung)
-
-## 🔓 Ohne Anmeldung
-
-Die App braucht keinen Login mehr. Jeder Browser bekommt beim ersten Start eine
-zufällige Geräte-ID (im localStorage), unter der eigene Vokabeln, gelernte Wörter
-und der Lernfortschritt in Firestore gespeichert werden. Ein anderer Browser oder
-ein anderes Gerät startet deshalb mit eigenen, leeren Daten.
-
-Die gemeinsame Wortliste wird aus der Firestore-Sammlung `vocabulary` gelesen. Ist
-sie leer oder nicht erreichbar, nutzt die App die eingebaute Liste aus
-`src/db/vocabulary.ts`.
-
-**Wichtig:** Die Firestore-Regeln müssen Zugriffe ohne Login erlauben. Die passenden
-Regeln stehen in [`firestore.rules`](firestore.rules); sie werden in der Firebase
-Console unter *Firestore → Regeln* eingefügt und veröffentlicht.
-
-### Konfiguration
-
-Lege eine `.env.local` mit den Firebase-Werten an:
-
-```
-VITE_FIREBASE_API_KEY=...
-VITE_FIREBASE_AUTH_DOMAIN=...
-VITE_FIREBASE_PROJECT_ID=...
-VITE_FIREBASE_STORAGE_BUCKET=...
-VITE_FIREBASE_MESSAGING_SENDER_ID=...
-VITE_FIREBASE_APP_ID=...
-VITE_FIREBASE_MEASUREMENT_ID=...
+```bash
+git clone https://github.com/Taris87/VocabularyTrainer.git
+cd VocabularyTrainer
+npm install
+npm run dev
 ```
 
-`npm run build` schreibt die fertige Seite nach `docs/` (GitHub Pages).
+Then open [http://localhost:5173/VocabularyTrainer/](http://localhost:5173/VocabularyTrainer/).
 
+## Environment variables
 
-### Persönliche Vokabelliste
-- Füge neue Vokabeln hinzu
-- Bearbeite bestehende Einträge
-- Kategorisiere deine Vokabeln
-- Lösche nicht mehr benötigte Einträge
+Create a `.env.local` in the project root with the values of your Firebase web app:
 
-### Lernmodus
-- Karteikartensystem
-- Zufällige Reihenfolge der Vokabeln
-- Fortschrittsanzeige
-- Wiederholungsintervalle basierend auf deiner Leistung
+```
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_MEASUREMENT_ID=
+```
 
-### Quiz
-- Teste dein Wissen
-- Verschiedene Fragetypen
-- Sofortiges Feedback
-- Auswertung deiner Ergebnisse
+These values end up in the browser bundle, so do not put secrets in them.
 
-### Fortschrittsverfolgung
-- Lernstatistiken
-- Tägliche Lernsträhne
-- Erfolgsquoten
-- Persönliche Bestleistungen
+## Firestore setup
 
-## 📧 Kontakt
+The app reads the shared word list from the Firestore collection `vocabulary`. If it is empty or unreachable, the built-in list in `src/db/vocabulary.ts` is used.
 
-Bei Fragen oder Anregungen kannst du gerne ein Issue erstellen oder dich direkt an mich wenden.
+Because there is no login, the Firestore security rules must allow access without authentication. The matching rules are in [`firestore.rules`](firestore.rules). Paste them in the Firebase Console under **Firestore → Rules** and publish them. With the old rules the app shows "Missing or insufficient permissions".
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the site into `docs/` |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+
+## Deployment
+
+The site is served by GitHub Pages from the `docs/` folder on `main` (base path `/VocabularyTrainer/`, see `vite.config.ts`). Run `npm run build` and commit the updated `docs/` folder.
 
 ---
 
-Made with ❤️ for German and English learners
+Made by [Steven](https://github.com/Taris87) for German and English learners
