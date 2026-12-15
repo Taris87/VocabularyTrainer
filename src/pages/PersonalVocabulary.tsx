@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useAuthStore } from "../store/authStore";
 import { Vocabulary } from "../types";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import {
@@ -9,12 +8,8 @@ import {
   deleteAllPrivateVocabulary,
   updatePrivateVocabulary,
 } from "../db/privateVocabulary";
-import { auth } from "../config/firebase";
-import { onAuthStateChanged } from "firebase/auth";
 
 export const PersonalVocabulary: React.FC = () => {
-  const { user, setUser } = useAuthStore();
-  console.log("Current user:", user); // Debug log
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,34 +20,10 @@ export const PersonalVocabulary: React.FC = () => {
   const [selectedVocab, setSelectedVocab] = useState<Vocabulary | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      if (firebaseUser) {
-        setUser({
-          uid: firebaseUser.uid,
-          email: firebaseUser.email || "",
-          progress: user?.progress || {
-            level: "beginner",
-            score: 0,
-            wordsLearned: 0,
-            learningStreak: 0,
-            longestStreak: 0,
-            quizAccuracy: undefined,
-            lastActiveDate: undefined,
-          },
-        });
-      }
-    });
-
-    return () => unsubscribe();
-  }, [setUser, user?.progress]);
-
-  useEffect(() => {
     const loadVocabularies = async () => {
-      if (!user) return;
-
       setLoading(true);
       try {
-        const data = await getPrivateVocabulary(user.uid);
+        const data = await getPrivateVocabulary();
         setVocabularies(data);
         setError(null);
       } catch (err) {
@@ -64,17 +35,11 @@ export const PersonalVocabulary: React.FC = () => {
     };
 
     loadVocabularies();
-  }, [user]);
+  }, []);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      setError("Please sign in to add vocabulary");
-      return;
-    }
-
     const form = e.currentTarget;
     const formData = {
       german: (form.elements.namedItem("german") as HTMLInputElement).value,
@@ -90,11 +55,7 @@ export const PersonalVocabulary: React.FC = () => {
     try {
       if (selectedVocab) {
         // Update existing vocabulary
-        await updatePrivateVocabulary(currentUser.uid, selectedVocab.id, {
-          ...selectedVocab,
-          ...formData,
-          lastModified: new Date(),
-        });
+        await updatePrivateVocabulary(selectedVocab.id, formData);
 
         setVocabularies(
           vocabularies.map((vocab) =>
@@ -103,18 +64,11 @@ export const PersonalVocabulary: React.FC = () => {
         );
       } else {
         // Add new vocabulary
-        const newVocab = {
+        const added = await addPrivateVocabulary({
           ...formData,
           difficulty: "beginner" as const,
-          isCustom: true,
-          createdAt: new Date(),
-          lastModified: new Date(),
-        };
-
-        console.log("Trying to add new vocabulary:", newVocab);
-        const id = await addPrivateVocabulary(currentUser.uid, newVocab);
-        console.log("Successfully added vocabulary with ID:", id);
-        setVocabularies([...vocabularies, { ...newVocab, id }]);
+        });
+        setVocabularies([...vocabularies, added]);
       }
 
       // Reset form state
@@ -145,10 +99,8 @@ export const PersonalVocabulary: React.FC = () => {
 
   // Handle vocabulary deletion
   const handleDelete = async (id: string) => {
-    if (!user) return;
-
     try {
-      await deletePrivateVocabulary(user.uid, id);
+      await deletePrivateVocabulary(id);
       setVocabularies(vocabularies.filter((vocab) => vocab.id !== id));
     } catch (err) {
       setError("Failed to delete vocabulary");
@@ -158,8 +110,6 @@ export const PersonalVocabulary: React.FC = () => {
 
   // Handle vocabulary deletion all
   const handleDeleteAll = async () => {
-    if (!user) return;
-
     const confirmDelete = window.confirm(
       "Are you sure you want to delete all vocabulary entries? This action cannot be undone."
     );
@@ -169,7 +119,7 @@ export const PersonalVocabulary: React.FC = () => {
     }
 
     try {
-      await deleteAllPrivateVocabulary(user.uid);
+      await deleteAllPrivateVocabulary();
       setVocabularies([]); // Clear the local state after deletion
     } catch (err) {
       setError("Failed to delete all vocabulary");

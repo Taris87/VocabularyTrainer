@@ -39,7 +39,7 @@ Eine moderne Web-Anwendung zum Lernen und Üben von englischn und deutschen Voka
    ```
 
 3. **Anwendung im Browser öffnen**
-   - Öffne `http://localhost:3000` in deinem Browser
+   - Öffne `http://localhost:5173/VocabularyTrainer/` in deinem Browser
 
 ## 💻 Technologien
 
@@ -49,8 +49,38 @@ Eine moderne Web-Anwendung zum Lernen und Üben von englischn und deutschen Voka
   - Tailwind CSS
 
 - **Backend & Datenbank**
-  - Firebase Authentication
-  - Firebase Firestore
+  - Firebase Firestore (ohne Anmeldung)
+
+## 🔓 Ohne Anmeldung
+
+Die App braucht keinen Login mehr. Jeder Browser bekommt beim ersten Start eine
+zufällige Geräte-ID (im localStorage), unter der eigene Vokabeln, gelernte Wörter
+und der Lernfortschritt in Firestore gespeichert werden. Ein anderer Browser oder
+ein anderes Gerät startet deshalb mit eigenen, leeren Daten.
+
+Die gemeinsame Wortliste wird aus der Firestore-Sammlung `vocabulary` gelesen. Ist
+sie leer oder nicht erreichbar, nutzt die App die eingebaute Liste aus
+`src/db/vocabulary.ts`.
+
+**Wichtig:** Die Firestore-Regeln müssen Zugriffe ohne Login erlauben. Die passenden
+Regeln stehen in [`firestore.rules`](firestore.rules); sie werden in der Firebase
+Console unter *Firestore → Regeln* eingefügt und veröffentlicht.
+
+### Konfiguration
+
+Lege eine `.env.local` mit den Firebase-Werten an:
+
+```
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+VITE_FIREBASE_MEASUREMENT_ID=...
+```
+
+`npm run build` schreibt die fertige Seite nach `docs/` (GitHub Pages).
 
 
 ### Persönliche Vokabelliste

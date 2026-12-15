@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuthStore } from '../store/authStore';
+import { useUserStore } from '../store/userStore';
 import { loadVocabulary } from '../db/vocabulary';
 import { getLearnedVocabulary } from '../db/learnedVocabulary';
 import { getPrivateVocabulary } from '../db/privateVocabulary'; // Import getPrivateVocabulary
@@ -21,7 +21,7 @@ interface UserStats {
 }
 
 export const Profile = () => {
-  const { user, checkAndUpdateStreak } = useAuthStore();
+  const { user, checkAndUpdateStreak } = useUserStore();
   const [levelProgress, setLevelProgress] = useState<LevelProgress>({
     beginner: 0,
     intermediate: 0,
@@ -39,8 +39,6 @@ export const Profile = () => {
 
   useEffect(() => {
     const fetchProgress = async () => {
-      if (!user) return;
-      
       // Überprüfe und aktualisiere die Lernserie
       checkAndUpdateStreak();
       
@@ -51,15 +49,15 @@ export const Profile = () => {
           loadVocabulary('beginner'),
           loadVocabulary('intermediate'),
           loadVocabulary('advanced'),
-          getPrivateVocabulary(user.uid)
+          getPrivateVocabulary()
         ]);
 
         // Fetch learned vocabulary with specific difficulty
         const [learnedBeginnerWords, learnedIntermediateWords, learnedAdvancedWords, learnedPersonalWords] = await Promise.all([
-          getLearnedVocabulary(user.uid, 'beginner'),
-          getLearnedVocabulary(user.uid, 'intermediate'),
-          getLearnedVocabulary(user.uid, 'advanced'),
-          getLearnedVocabulary(user.uid, 'personal')
+          getLearnedVocabulary('beginner'),
+          getLearnedVocabulary('intermediate'),
+          getLearnedVocabulary('advanced'),
+          getLearnedVocabulary('personal')
         ]);
 
         // Debug logging for personal vocabulary
@@ -135,12 +133,12 @@ export const Profile = () => {
         <div className="flex items-center space-x-4">
           <div className="w-16 h-16 bg-indigo-600 rounded-full flex items-center justify-center">
             <span className="text-2xl text-white">
-              {user?.email?.charAt(0).toUpperCase() || 'U'}
+              {user.name.charAt(0).toUpperCase()}
             </span>
           </div>
           <div>
-            <h1 className="text-2xl font-bold">{user?.email ? user.email.split('@')[0] : 'Benutzer'}</h1>
-            <p className="text-gray-600">Lernender seit {user?.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : 'kürzlich'}</p>
+            <h1 className="text-2xl font-bold">{user.name}</h1>
+            <p className="text-gray-600">Lernender seit {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'kürzlich'}</p>
           </div>
         </div>
       </div>

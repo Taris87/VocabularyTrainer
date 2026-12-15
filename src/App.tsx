@@ -1,42 +1,20 @@
-import React, { useEffect } from 'react';
-import { HashRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Navigation } from './components/Navigation';
 import { Home } from './pages/Home';
 import { Learn } from './pages/Learn';
 import { Quiz } from './pages/Quiz';
 import { Flashcards } from './pages/Flashcards';
 import { Profile } from './pages/Profile';
-import { Auth } from './pages/Auth';
 import { PersonalVocabulary } from './pages/PersonalVocabulary';
-import { PrivateRoute } from './components/PrivateRoute';
-import { auth } from './config/firebase';
-import { useAuthStore } from './store/authStore';
-import { onAuthStateChanged } from 'firebase/auth';
+import { useUserStore } from './store/userStore';
 
 function App() {
-  const { setUser } = useAuthStore();
+  const syncFromFirestore = useUserStore((state) => state.syncFromFirestore);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setUser({
-          uid: user.uid,
-          email: user.email || '',
-          progress: {
-            level: 'beginner',
-            score: 0,
-            wordsLearned: 0,
-            learningStreak: 0,
-            longestStreak: 0
-          }
-        });
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => unsubscribe();
-  }, [setUser]);
+    syncFromFirestore();
+  }, [syncFromFirestore]);
 
   return (
     <Router>
@@ -46,47 +24,13 @@ function App() {
           <div className="container mx-auto px-4 py-4 md:py-8">
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route
-                path="/personal"
-                element={
-                  <PrivateRoute>
-                    <PersonalVocabulary />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/learn"
-                element={
-                  <PrivateRoute>
-                    <Learn />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/quiz"
-                element={
-                  <PrivateRoute>
-                    <Quiz />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/flashcards"
-                element={
-                  <PrivateRoute>
-                    <Flashcards />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/profile"
-                element={
-                  <PrivateRoute>
-                    <Profile />
-                  </PrivateRoute>
-                }
-              />
+              <Route path="/personal" element={<PersonalVocabulary />} />
+              <Route path="/learn" element={<Learn />} />
+              <Route path="/quiz" element={<Quiz />} />
+              <Route path="/flashcards" element={<Flashcards />} />
+              <Route path="/profile" element={<Profile />} />
+              {/* Old login page and unknown paths go back to the start page */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         </main>

@@ -1,25 +1,9 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Brain, FlaskConical, User, LogOut, Star, Menu, X } from 'lucide-react';
-import { useAuthStore } from '../store/authStore';
-import { signOut } from '../services/auth';
+import { Link } from 'react-router-dom';
+import { BookOpen, Brain, FlaskConical, User, Star, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 
 export const Navigation = () => {
-  const { user, setUser } = useAuthStore();
-  const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const handleLogout = async () => {
-    try {
-      await signOut();
-      setUser(null);
-      navigate('/auth');
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
-
-  if (!user) return null;
 
   const navLinks = [
     { to: "/personal", icon: Star, text: "Personal" },
@@ -50,13 +34,6 @@ export const Navigation = () => {
                 <span>{text}</span>
               </Link>
             ))}
-            <button
-              onClick={handleLogout}
-              className="flex items-center space-x-1 text-gray-600 hover:text-red-600"
-            >
-              <LogOut className="h-5 w-5" />
-              <span>Logout</span>
-            </button>
           </div>
 
           {/* Mobile Menu Button */}
@@ -91,16 +68,6 @@ export const Navigation = () => {
               <span>{text}</span>
             </Link>
           ))}
-          <button
-            onClick={() => {
-              handleLogout();
-              setIsMenuOpen(false);
-            }}
-            className="flex items-center space-x-2 text-gray-600 hover:text-red-600 p-2 rounded-lg hover:bg-gray-50"
-          >
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
-          </button>
         </div>
       </div>
     </nav>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAuthStore } from '../store/authStore';
+import { useUserStore } from '../store/userStore';
 import { useVocabularyStore } from '../store/vocabularyStore';
 import { RefreshCw } from 'lucide-react';
 import { QuizQuestion, Vocabulary } from '../types';
@@ -25,7 +25,7 @@ export const Quiz = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [quizResult, setQuizResult] = useState<QuizResult | null>(null);
-  const { user, updateUserProfile } = useAuthStore();
+  const { user, updateProgress } = useUserStore();
   const { 
     vocabulary, 
     loading, 
@@ -45,15 +45,12 @@ export const Quiz = () => {
   };
 
   useEffect(() => {
-    if (user) {
-      fetchVocabulary();
-    }
-  }, [user, selectedDifficulty, fetchVocabulary]);
+    fetchVocabulary();
+  }, [selectedDifficulty, fetchVocabulary]);
 
+  // Build a fresh quiz whenever a new word list arrives
   useEffect(() => {
-    if (vocabulary.length >= 4 && questions.length === 0) {
-      generateQuestions(vocabulary);
-    }
+    generateQuestions(vocabulary);
   }, [vocabulary]);
 
   const handleDifficultyChange = (difficulty: 'beginner' | 'intermediate' | 'advanced' | 'personal') => {
@@ -66,6 +63,7 @@ export const Quiz = () => {
 
   const generateQuestions = (vocabulary: Vocabulary[]) => {
     if (vocabulary.length < 4) {
+      setQuestions([]);
       return;
     }
 
@@ -98,7 +96,7 @@ export const Quiz = () => {
   };
 
   const handleAnswer = (answer: string) => {
-    if (!questions[currentQuestionIndex] || !user) return;
+    if (!questions[currentQuestionIndex]) return;
 
     const isCorrect = answer === questions[currentQuestionIndex].correctAnswer;
     const currentWord = questions[currentQuestionIndex].vocabulary;
@@ -145,29 +143,15 @@ export const Quiz = () => {
   };
 
   const handleFinishQuiz = async (finalResult: QuizResult) => {
-    if (!user) {
-      console.error('No user found');
-      return;
-    }
-
     const correctAnswers = finalResult.correct;
     const accuracy = (correctAnswers / questions.length) * 100;
 
     try {
       // Update user profile with quiz results
-      await updateUserProfile(user.uid, {
-        progress: {
-          score: (user.progress?.score || 0) + correctAnswers,
-          quizAccuracy: accuracy,
-          wordsLearned: (user.progress?.wordsLearned || 0) + finalResult.correctWords.length,
-          learningStreak: user.progress?.learningStreak || 0
-        }
-      });
-
-      console.log('Quiz results:', {
-        correctWords: finalResult.correctWords,
-        selectedDifficulty,
-        userId: user.uid
+      updateProgress({
+        score: (user.progress?.score || 0) + correctAnswers,
+        quizAccuracy: accuracy,
+        wordsLearned: (user.progress?.wordsLearned || 0) + finalResult.correctWords.length
       });
 
       // Add correct words to learned vocabulary collection
@@ -181,8 +165,7 @@ export const Quiz = () => {
               english: word.english,
               difficulty: selectedDifficulty
             };
-            console.log('Saving word as learned:', learnedWord);
-            await addLearnedVocabulary(user.uid, learnedWord);
+            await addLearnedVocabulary(learnedWord);
           } catch (error) {
             console.error('Error saving learned word:', error);
           }
@@ -201,6 +184,27 @@ export const Quiz = () => {
       generateQuestions(vocabulary);
     }
   };
+
+  const difficultySelector = (
+    <div className="flex justify-center mb-4 sm:mb-8">
+      <div className="inline-flex flex-wrap justify-center gap-2 sm:gap-0 sm:flex-nowrap rounded-lg border border-gray-200 bg-white p-1 w-full sm:w-auto">
+        {(['beginner', 'intermediate', 'advanced', 'personal'] as const).map((difficulty) => (
+          <button
+            key={difficulty}
+            onClick={() => handleDifficultyChange(difficulty)}
+            className={`px-3 sm:px-4 py-2 text-sm sm:text-base rounded-lg flex-1 sm:flex-none whitespace-nowrap ${
+              selectedDifficulty === difficulty
+                ? 'bg-indigo-600 text-white'
+                : 'text-gray-600 hover:text-indigo-600'
+            }`}
+          >
+            {difficulty === 'personal' ? 'Persönlich' :
+             difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -233,6 +237,7 @@ export const Quiz = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
         <div className="text-center">
+          {difficultySelector}
           <h2 className="text-2xl font-bold mb-4">Nicht genügend Vokabeln</h2>
           <p className="text-gray-600">Füge mindestens 4 Vokabeln hinzu, um das Quiz zu starten.</p>
         </div>
@@ -242,25 +247,7 @@ export const Quiz = () => {
 
   return (
     <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8 max-w-4xl">
-      {/* Difficulty Selection */}
-      <div className="flex justify-center mb-4 sm:mb-8">
-        <div className="inline-flex flex-wrap justify-center gap-2 sm:gap-0 sm:flex-nowrap rounded-lg border border-gray-200 bg-white p-1 w-full sm:w-auto">
-          {(['beginner', 'intermediate', 'advanced', 'personal'] as const).map((difficulty) => (
-            <button
-              key={difficulty}
-              onClick={() => handleDifficultyChange(difficulty)}
-              className={`px-3 sm:px-4 py-2 text-sm sm:text-base rounded-lg flex-1 sm:flex-none whitespace-nowrap ${
-                selectedDifficulty === difficulty
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-gray-600 hover:text-indigo-600'
-              }`}
-            >
-              {difficulty === 'personal' ? 'Persönlich' :
-               difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
-            </button>
-          ))}
-        </div>
-      </div>
+      {difficultySelector}
 
       {/* Quiz Questions */}
       {currentQuestionIndex < questions.length && (

@@ -1,8 +1,7 @@
-import { Vocabulary } from '../types';
-import { collection, getDocs, query, where, Query, DocumentData, addDoc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { Vocabulary } from '../types';
 import { getPrivateVocabulary } from './privateVocabulary';
-import { useAuthStore } from '../store/authStore';
 
 export const defaultVocabulary: Vocabulary[] = [
   // Beginner words
@@ -72,93 +71,30 @@ export const defaultVocabulary: Vocabulary[] = [
   { id: '60', german: 'Zusammenarbeit', english: 'Collaboration', difficulty: 'advanced', category: 'Business' }
 ];
 
-export const loadVocabulary = async (difficulty?: 'beginner' | 'intermediate' | 'advanced' | 'personal'): Promise<Vocabulary[]> => {
+// Shared word list comes from Firestore ("vocabulary"). If it is empty or
+// cannot be reached, the built-in list above is used, so the app always works.
+export const loadVocabulary = async (
+  difficulty?: 'beginner' | 'intermediate' | 'advanced' | 'personal'
+): Promise<Vocabulary[]> => {
+  if (difficulty === 'personal') {
+    return getPrivateVocabulary();
+  }
+
+  const fallback = difficulty
+    ? defaultVocabulary.filter((word) => word.difficulty === difficulty)
+    : defaultVocabulary;
+
   try {
-    // Handle personal vocabulary
-    if (difficulty === 'personal') {
-      const user = useAuthStore.getState().user;
-      if (!user) {
-        throw new Error('User must be logged in to access personal vocabulary');
-      }
-      const personalWords = await getPrivateVocabulary(user.uid);
-      if (personalWords.length === 0) {
-        throw new Error('No personal vocabulary found');
-      }
-      return personalWords;
-    }
-
     const vocabularyRef = collection(db, 'vocabulary');
-    
-    // Check if we need to seed the vocabulary
-    const existingVocab = await getDocs(vocabularyRef);
-    if (existingVocab.empty) {
-      console.log('No vocabulary found in Firebase, seeding...');
-      // Add default vocabulary to Firebase
-      for (const word of defaultVocabulary) {
-        await addDoc(vocabularyRef, word);
-      }
-      console.log('Vocabulary seeded successfully!');
-    }
-
-    // Query vocabulary based on difficulty
-    let q: Query<DocumentData> = vocabularyRef;
-    if (difficulty) {
-      q = query(vocabularyRef, where('difficulty', '==', difficulty));
-    }
-
-    const querySnapshot = await getDocs(q);
-    const words = querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    } as Vocabulary));
-
-    if (words.length === 0) {
-      throw new Error('No vocabulary found for the selected difficulty level');
-    }
-
-    return words;
-
+    const q = difficulty ? query(vocabularyRef, where('difficulty', '==', difficulty)) : vocabularyRef;
+    const snapshot = await getDocs(q);
+    const words = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Vocabulary, 'id'>), id: d.id }));
+    return words.length > 0 ? words : fallback;
   } catch (error) {
-    console.error('Error in loadVocabulary:', error);
-    throw error;
+    console.error('Could not load vocabulary from Firestore, using built-in list:', error);
+    return fallback;
   }
 };
 
-// Function to force reload vocabulary into Firebase
-export const reloadVocabularyToFirebase = async (): Promise<void> => {
-  try {
-    console.log('Starting vocabulary reload...');
-    const vocabularyRef = collection(db, 'vocabulary');
-    
-    // Clear existing vocabulary
-    const existingVocab = await getDocs(vocabularyRef);
-    const deletePromises = existingVocab.docs.map(doc => deleteDoc(doc.ref));
-    await Promise.all(deletePromises);
-    console.log('Cleared existing vocabulary');
-    
-    // Add default vocabulary
-    for (const word of defaultVocabulary) {
-      await addDoc(vocabularyRef, word);
-    }
-    console.log('Successfully reloaded vocabulary to Firebase');
-  } catch (error) {
-    console.error('Error reloading vocabulary:', error);
-    throw new Error('Failed to reload vocabulary');
-  }
-};
-
-export const getVocabularyByCategory = async (category: string): Promise<Vocabulary[]> => {
-  try {
-    const vocabularyRef = collection(db, 'vocabulary');
-    const q = query(vocabularyRef, where('category', '==', category));
-    const querySnapshot = await getDocs(q);
-    
-    return querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    } as Vocabulary));
-  } catch (error) {
-    console.error('Error loading vocabulary by category:', error);
-    throw new Error('Failed to load vocabulary by category');
-  }
-};
+export const getVocabularyByCategory = async (category: string): Promise<Vocabulary[]> =>
+  (await loadVocabulary()).filter((word) => word.category === category);

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { useAuthStore } from '../store/authStore';
+import { getDeviceId } from '../services/device';
 import { Vocabulary } from '../types';
 import { Brain, ChevronRight, ChevronLeft } from 'lucide-react';
 import { loadVocabulary } from '../db/vocabulary';
@@ -12,29 +12,22 @@ interface UserProgress {
 }
 
 export const Learn = () => {
-  const { user } = useAuthStore();
   const [vocabulary, setVocabulary] = useState<Vocabulary[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showTranslation, setShowTranslation] = useState(false);
   const [selectedDifficulty, setSelectedDifficulty] = useState<'beginner' | 'intermediate' | 'advanced' | 'all' | 'personal'>('all');
   const [isLoading, setIsLoading] = useState(true);
+  // Index restored from saved progress; applied once the words for that level are loaded
+  const restoredIndex = useRef<number | null>(null);
+  const [progressLoaded, setProgressLoaded] = useState(false);
 
   // Load user progress
   useEffect(() => {
     let isMounted = true;
     
     const loadUserProgress = async () => {
-      if (!user?.uid) {
-        if (isMounted) {
-          setSelectedDifficulty('all');
-          setCurrentIndex(0);
-          setIsLoading(false);
-        }
-        return;
-      }
-
       try {
-        const userProgressRef = doc(db, 'userProgress', user.uid);
+        const userProgressRef = doc(db, 'userProgress', getDeviceId());
         const userProgressDoc = await getDoc(userProgressRef);
         const data = userProgressDoc.data();
 
@@ -47,8 +40,8 @@ export const Learn = () => {
           const validDifficulty = ['beginner', 'intermediate', 'advanced', 'all', 'personal'].includes(progress.lastDifficulty) 
             ? progress.lastDifficulty 
             : 'all';
+          restoredIndex.current = progress.lastWordIndex || 0;
           setSelectedDifficulty(validDifficulty);
-          setCurrentIndex(progress.lastWordIndex || 0);
         } else {
           // Set default progress for new users
           await setDoc(userProgressRef, {
@@ -64,6 +57,8 @@ export const Learn = () => {
           setSelectedDifficulty('all');
           setCurrentIndex(0);
         }
+      } finally {
+        if (isMounted) setProgressLoaded(true);
       }
     };
 
@@ -72,7 +67,7 @@ export const Learn = () => {
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, []);
 
   // Load vocabulary based on difficulty
   useEffect(() => {
@@ -93,6 +88,11 @@ export const Learn = () => {
           
         if (isMounted) {
           setVocabulary(words);
+          // Jump back to the saved word once, otherwise start at the first word
+          const index = restoredIndex.current ?? 0;
+          restoredIndex.current = null;
+          setCurrentIndex(index < words.length ? index : 0);
+          setShowTranslation(false);
           setIsLoading(false);
         }
       } catch (error) {
@@ -104,20 +104,20 @@ export const Learn = () => {
       }
     };
 
-    loadWords();
+    if (progressLoaded) loadWords();
     
     return () => {
       isMounted = false;
     };
-  }, [selectedDifficulty]);
+  }, [selectedDifficulty, progressLoaded]);
 
   // Save user progress
   useEffect(() => {
-    if (!user?.uid || !vocabulary || vocabulary.length === 0 || !selectedDifficulty) return;
+    if (!progressLoaded || isLoading || vocabulary.length === 0) return;
 
     const saveProgress = async () => {
       try {
-        const userProgressRef = doc(db, 'userProgress', user.uid);
+        const userProgressRef = doc(db, 'userProgress', getDeviceId());
         await setDoc(userProgressRef, {
           lastDifficulty: selectedDifficulty,
           lastWordIndex: Math.min(currentIndex || 0, vocabulary.length - 1)
@@ -129,22 +129,10 @@ export const Learn = () => {
 
     const debounceTimeout = setTimeout(saveProgress, 500);
     return () => clearTimeout(debounceTimeout);
-  }, [user, vocabulary, selectedDifficulty, currentIndex]);
-
-  // Reset currentIndex when vocabulary changes
-  useEffect(() => {
-    if (vocabulary.length > 0 && currentIndex >= vocabulary.length) {
-      setCurrentIndex(0);
-    }
-  }, [vocabulary, currentIndex]);
-
-  // Reset currentIndex when difficulty changes
-  useEffect(() => {
-    setCurrentIndex(0);
-  }, [selectedDifficulty]);
+  }, [progressLoaded, isLoading, vocabulary, selectedDifficulty, currentIndex]);
 
   const handleNextWord = () => {
-    if (!user || currentIndex >= vocabulary.length - 1) return;
+    if (currentIndex >= vocabulary.length - 1) return;
     setCurrentIndex(prev => prev + 1);
     setShowTranslation(false);
   };

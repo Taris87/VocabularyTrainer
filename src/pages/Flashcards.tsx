@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { useAuthStore } from '../store/authStore';
+import { useState, useEffect } from 'react';
 import { Vocabulary } from '../types';
 import { Rotate3D, ChevronLeft, ChevronRight, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
 import { loadVocabulary } from '../db/vocabulary';
@@ -12,11 +11,9 @@ export const Flashcards = () => {
   const [unknownWords, setUnknownWords] = useState<string[]>([]);
   const [selectedDifficulty, setSelectedDifficulty] = useState<'beginner' | 'intermediate' | 'advanced' | 'personal'>('beginner');
   const [isLoading, setIsLoading] = useState(true);
-  const { user } = useAuthStore();
 
   useEffect(() => {
     const fetchVocabulary = async () => {
-      if (!user) return;
       setIsLoading(true);
       try {
         const words = await loadVocabulary(selectedDifficulty);
@@ -25,6 +22,7 @@ export const Flashcards = () => {
         setKnownWords([]);
         setUnknownWords([]);
         setCurrentIndex(0);
+        setIsFlipped(false);
       } catch (error) {
         console.error('Error loading vocabulary:', error);
       } finally {
@@ -33,7 +31,7 @@ export const Flashcards = () => {
     };
 
     fetchVocabulary();
-  }, [selectedDifficulty, user]);
+  }, [selectedDifficulty]);
 
   const handleCardFlip = () => {
     setIsFlipped(!isFlipped);
@@ -91,6 +89,25 @@ export const Flashcards = () => {
     return (knownWords.length / vocabulary.length) * 100;
   };
 
+  const difficultySelector = (
+    <div className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-4">
+      {(['beginner', 'intermediate', 'advanced', 'personal'] as const).map((difficulty) => (
+        <button
+          key={difficulty}
+          onClick={() => setSelectedDifficulty(difficulty)}
+          className={`px-3 sm:px-4 py-2 text-sm sm:text-base rounded-lg flex-1 sm:flex-none whitespace-nowrap ${
+            selectedDifficulty === difficulty
+              ? 'bg-indigo-600 text-white'
+              : 'bg-white text-gray-700 hover:bg-indigo-50'
+          } transition-colors`}
+        >
+          {difficulty === 'personal' ? 'Persönlich' :
+           difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
+        </button>
+      ))}
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
@@ -106,6 +123,7 @@ export const Flashcards = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
         <div className="text-center">
+          {difficultySelector}
           <h2 className="text-2xl font-bold mb-4">Keine Vokabeln gefunden</h2>
           <p className="text-gray-600">Füge zuerst einige Vokabeln hinzu, um mit dem Lernen zu beginnen.</p>
         </div>
@@ -117,22 +135,7 @@ export const Flashcards = () => {
     <div className="max-w-4xl mx-auto px-2 sm:px-4 py-4 sm:py-8">
       <div className="mb-4 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-center text-gray-900 mb-4">Vokabelkarten</h1>
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-4">
-          {(['beginner', 'intermediate', 'advanced', 'personal'] as const).map((difficulty) => (
-            <button
-              key={difficulty}
-              onClick={() => setSelectedDifficulty(difficulty)}
-              className={`px-3 sm:px-4 py-2 text-sm sm:text-base rounded-lg flex-1 sm:flex-none whitespace-nowrap ${
-                selectedDifficulty === difficulty
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-indigo-50'
-              } transition-colors`}
-            >
-              {difficulty === 'personal' ? 'Persönlich' :
-               difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
-            </button>
-          ))}
-        </div>
+        {difficultySelector}
       </div>
 
       {/* Progress Bar */}

@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Regeln für den Vokabeltrainer ohne Login.
+// Es gibt keine Firebase-Anmeldung mehr: jeder Browser hat eine zufällige
+// Geräte-ID (localStorage "vocab_device_id"), die als userId bzw. Dokument-ID dient.
+// Diese Regeln prüfen nur die Form der Daten. Ohne Login kann Firestore nicht
+// prüfen, wem ein Dokument gehört: wer eine fremde Geräte-ID kennt, könnte deren
+// Daten lesen oder ändern.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Gemeinsame Wortliste: nur lesen
+    match /vocabulary/{wordId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Eigene Vokabeln pro Gerät
+    match /privateVocabulary/{wordId} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.userId is string
+        && request.resource.data.german is string
+        && request.resource.data.english is string
+        && request.resource.data.german.size() <= 200
+        && request.resource.data.english.size() <= 200;
+    }
+
+    // Gelernte Wörter pro Gerät
+    match /learnedVocabulary/{entryId} {
+      allow read: if true;
+      allow create: if request.resource.data.userId is string
+        && request.resource.data.vocabularyId is string;
+      allow update, delete: if false;
+    }
+
+    // Profil und Lernfortschritt: Dokument-ID = Geräte-ID
+    match /users/{deviceId} {
+      allow read, write: if deviceId.size() >= 16;
+    }
+    match /userProgress/{deviceId} {
+      allow read, write: if deviceId.size() >= 16;
+    }
+  }
+}

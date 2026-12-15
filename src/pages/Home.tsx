@@ -1,34 +1,14 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Brain, BookOpen, FlaskConical } from 'lucide-react';
-import { useAuthStore } from '../store/authStore';
+import { useUserStore } from '../store/userStore';
 
 export const Home = () => {
-  const { user } = useAuthStore();
-
-  if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] text-center">
-        <h1 className="text-4xl font-bold text-gray-900 mb-6">
-          Welcome to VocabMaster
-        </h1>
-        <p className="text-xl text-gray-600 mb-8">
-          Your journey to mastering English vocabulary starts here
-        </p>
-        <Link
-          to="/auth"
-          className="bg-indigo-600 text-white px-8 py-3 rounded-lg hover:bg-indigo-700 transition-colors"
-        >
-          Get Started
-        </Link>
-      </div>
-    );
-  }
+  const { user } = useUserStore();
 
   return (
     <div className="max-w-4xl mx-auto">
       <h1 className="text-4xl font-bold text-gray-900 mb-8 text-center">
-        Welcome back, {user?.email ? user.email.split('@')[0] : 'User'}!
+        Welcome to VocabMaster!
       </h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">

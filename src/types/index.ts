@@ -1,10 +1,6 @@
 export interface User {
-  uid: string;
-  email: string;
-  metadata?: {
-    creationTime?: string;
-    lastSignInTime?: string;
-  };
+  name: string;
+  createdAt?: string;
   progress: {
     level: string;
     score: number;
@@ -23,10 +19,9 @@ export interface Vocabulary {
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   category: string;
   isCustom?: boolean;
-  userId?: string;
   learned?: boolean;
-  lastModified?: Date;
-  createdAt?: Date | null;
+  lastModified?: string;
+  createdAt?: string;
 }
 
 export interface FlashCard {
