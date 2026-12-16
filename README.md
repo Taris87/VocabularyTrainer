@@ -35,7 +35,7 @@ Then open [http://localhost:5173/VocabularyTrainer/](http://localhost:5173/Vocab
 
 ## Environment variables
 
-Create a `.env.local` in the project root with the values of your Firebase web app:
+Copy [`.env.example`](.env.example) to `.env.local` in the project root and fill in the values of your Firebase web app:
 
 ```
 VITE_FIREBASE_API_KEY=
